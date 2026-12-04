@@ -1,75 +1,29 @@
 /**
- * Lectura y validación del contenido de src/content/.
- * Cada tipo de contenido valida sus campos: si falta algo obligatorio o tiene un formato inválido,
- * la página falla indicando el archivo y el campo.
+ * Contenido del sitio.
+ * - Textos institucionales: archivos .mdx de src/content/paginas/ (se editan en el repo).
+ * - Blog, eventos, personas y Consejos Directivos: Sanity (se editan en el Studio, ver studio/).
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { imageSize } from 'image-size';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import type { PortableTextBlock } from 'next-sanity';
 import type { Lang } from '@/i18n/ui';
+import { sanityFetch } from '@/sanity/live';
+import { CONSEJOS_QUERY, EVENT_QUERY, EVENTS_QUERY, POST_QUERY, POSTS_QUERY } from '@/sanity/queries';
 
 const CONTENT = join(process.cwd(), 'src/content');
-const PUBLIC = join(process.cwd(), 'public');
 
-// ───────────────────────── Imágenes ─────────────────────────
-
-/** Imagen de public/ con sus medidas (lo que necesita <Image> de Next). */
+/** Imagen con sus medidas (lo que necesita <Image> de Next). */
 export interface ImageData {
   src: string;
   width: number;
   height: number;
 }
 
-function readImage(src: string, where: string): ImageData {
-  const file = join(PUBLIC, src);
-  if (!src.startsWith('/') || !existsSync(file)) throw new Error(`No existe la imagen public${src} (revisar ${where})`);
-  const { width, height } = imageSize(readFileSync(file));
-  return { src, width, height };
-}
+// ───────────────────────── Textos institucionales (MDX) ─────────────────────────
 
-/** Campo de imagen en el frontmatter: ruta dentro de public/, p. ej. "/imagenes/blog/foto.jpg" */
-const image = () => z.string().transform((src) => readImage(src, 'el frontmatter'));
-
-// ───────────────────────── Esquemas ─────────────────────────
-
-/** Entradas del blog: src/content/blog/<idioma>/<slug>.md */
-const blogSchema = z.object({
-  title: z.string(),
-  /** Resumen para buscadores y tarjetas (~150-160 caracteres) */
-  description: z.string().max(200),
-  date: z.coerce.date(),
-  category: z.enum(['opinion', 'noticias-y-eventos']),
-  authors: z.array(z.string()).default([]),
-  /** Foto del autor (opcional) */
-  authorPhoto: image().optional(),
-  /** Imagen destacada (opcional) */
-  cover: image().optional(),
-  coverAlt: z.string().optional(),
-  /** URL en el sitio anterior; genera la redirección 301 */
-  legacyUrl: z.string().optional(),
-  draft: z.boolean().default(false),
-});
-
-/** Eventos: src/content/eventos/<idioma>/<slug>.mdx */
-const eventSchema = z.object({
-  title: z.string(),
-  description: z.string().max(200),
-  startDate: z.coerce.date(),
-  endDate: z.coerce.date().optional(),
-  location: z.string().optional(),
-  address: z.string().optional(),
-  modality: z.string().optional(),
-  cover: image().optional(),
-  coverAlt: z.string().optional(),
-  registrationUrl: z.url().optional(),
-  videos: z.array(z.object({ youtubeId: z.string(), title: z.string(), poster: image().optional() })).default([]),
-  partners: z.array(z.object({ group: z.string(), name: z.string(), logo: image(), url: z.url().optional() })).default([]),
-  draft: z.boolean().default(false),
-});
-
-/** Textos institucionales: src/content/paginas/<idioma>/<id>.mdx */
+/** src/content/paginas/<idioma>/<id>.mdx */
 const pageSchema = z.object({
   title: z.string(),
   description: z.string().max(200),
@@ -77,80 +31,29 @@ const pageSchema = z.object({
   lead: z.string().optional(),
 });
 
-/** Personas (autoridades y miembros): src/content/personas.yaml */
-const personSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  /** Como figura en el listado: "Apellido, Nombre". Define el orden alfabético. */
-  listName: z.string(),
-  /** Nombre de un archivo en public/personas/ */
-  photo: z.string().optional(),
-  member: z.boolean().default(true),
-  memoriam: z.boolean().default(false),
-});
-
-/** Consejos Directivos: src/content/comisiones.yaml */
-const comisionSchema = z.object({
-  id: z.string(),
-  period: z.string(),
-  current: z.boolean().default(false),
-  members: z.array(z.object({ persona: z.string(), role: z.string() })),
-});
-
-// ───────────────────────── Lectura ─────────────────────────
-
-export interface Entry<T> {
-  /** "<idioma>/<slug>" */
+export interface Pagina {
+  /** "<idioma>/<id>" */
   id: string;
-  lang: Lang;
-  slug: string;
-  data: T;
+  data: z.output<typeof pageSchema>;
   /** Texto Markdown/MDX, sin el frontmatter */
   body: string;
   format: 'md' | 'mdx';
 }
 
-function validate<S extends z.ZodType>(schema: S, data: unknown, file: string): z.output<S> {
-  const result = schema.safeParse(data);
-  if (!result.success) throw new Error(`Contenido inválido en ${file}:\n${z.prettifyError(result.error)}`);
-  return result.data;
+export function getPage(id: string, lang: Lang = 'es'): Pagina {
+  const rel = `src/content/paginas/${lang}/${id}`;
+  const file = ['.mdx', '.md'].map((ext) => join(CONTENT, 'paginas', lang, id + ext)).find(existsSync);
+  if (!file) throw new Error(`Falta el texto ${rel}.mdx`);
+  const raw = readFileSync(file, 'utf8');
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  const result = pageSchema.safeParse(m ? parseYaml(m[1]) : {});
+  if (!result.success) throw new Error(`Contenido inválido en ${rel}:\n${z.prettifyError(result.error)}`);
+  return { id: `${lang}/${id}`, data: result.data, body: m ? m[2] : raw, format: file.endsWith('.mdx') ? 'mdx' : 'md' };
 }
 
-/** Lee src/content/<dir>/<idioma>/*.md(x) */
-function readFolder<S extends z.ZodType>(dir: string, schema: S): Entry<z.output<S>>[] {
-  const base = join(CONTENT, dir);
-  if (!existsSync(base)) return [];
-  return readdirSync(base).flatMap((lang) =>
-    readdirSync(join(base, lang))
-      .filter((f) => /\.mdx?$/.test(f))
-      .map((f) => {
-        const rel = `src/content/${dir}/${lang}/${f}`;
-        const raw = readFileSync(join(base, lang, f), 'utf8');
-        const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-        const slug = f.replace(/\.mdx?$/, '');
-        return {
-          id: `${lang}/${slug}`,
-          lang: lang as Lang,
-          slug,
-          data: validate(schema, m ? parseYaml(m[1]) : {}, rel),
-          body: m ? m[2] : raw,
-          format: f.endsWith('.mdx') ? ('mdx' as const) : ('md' as const),
-        };
-      }),
-  );
-}
+// ───────────────────────── Sanity: tipos ─────────────────────────
 
-function readYaml<S extends z.ZodType>(file: string, schema: S): z.output<S>[] {
-  const list = parseYaml(readFileSync(join(CONTENT, file), 'utf8')) ?? [];
-  return (list as unknown[]).map((item) => validate(schema, item, `src/content/${file}`));
-}
-
-export type Post = Entry<z.output<typeof blogSchema>>;
-export type Evento = Entry<z.output<typeof eventSchema>>;
-export type Pagina = Entry<z.output<typeof pageSchema>>;
-export type Persona = z.output<typeof personSchema>;
-
-// ───────────────────────── Consultas ─────────────────────────
+type SanityImage = ImageData & { alt?: string | null };
 
 export const categories = {
   opinion: 'Opinión',
@@ -159,23 +62,157 @@ export const categories = {
 export type Category = keyof typeof categories;
 export const isCategory = (c: string): c is Category => c in categories;
 
+/** Entrada o evento de Sanity con la misma forma que usan las páginas. */
+interface Entry<T, B = undefined> {
+  id: string;
+  lang: Lang;
+  slug: string;
+  data: T;
+  body: B;
+}
+
+interface PostData {
+  title: string;
+  description: string;
+  date: Date;
+  category: Category;
+  authors: string[];
+  authorPhoto?: ImageData;
+  cover?: ImageData;
+  coverAlt?: string;
+}
+export type Post = Entry<PostData, PortableTextBlock[] | undefined>;
+
+interface EventData {
+  title: string;
+  description: string;
+  startDate: Date;
+  endDate?: Date;
+  location?: string;
+  address?: string;
+  modality?: string;
+  cover?: ImageData;
+  coverAlt?: string;
+  registrationUrl?: string;
+  videos: { youtubeId: string; title: string; poster?: ImageData }[];
+  partners: { group: string; name: string; logo: ImageData; url?: string }[];
+}
+export type Evento = Entry<EventData, PortableTextBlock[] | undefined>;
+
+export interface Persona {
+  id: string;
+  name: string;
+  listName: string;
+  photo?: ImageData;
+  memoriam: boolean;
+}
+
+// Formas crudas que devuelve GROQ (null en lugar de undefined).
+interface RawPost {
+  _id: string;
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  category: Category;
+  authors: string[];
+  authorPhoto: SanityImage | null;
+  cover: SanityImage | null;
+  body?: PortableTextBlock[] | null;
+}
+interface RawEvent {
+  _id: string;
+  slug: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string | null;
+  location: string | null;
+  address: string | null;
+  modality: string | null;
+  registrationUrl: string | null;
+  cover: SanityImage | null;
+  body?: PortableTextBlock[] | null;
+  videos?: { youtubeId: string; title: string; poster: SanityImage | null }[];
+  partners?: { group: string; name: string; url: string | null; logo: SanityImage | null }[];
+}
+interface RawConsejo {
+  _id: string;
+  period: string;
+  current: boolean;
+  members: { _key: string; role: string; persona: { _id: string; name: string; listName: string; memoriam: boolean; photo: SanityImage | null } | null }[];
+}
+
+// ───────────────────────── Sanity: conversión ─────────────────────────
+
+const img = (i: SanityImage | null | undefined): ImageData | undefined =>
+  i?.src ? { src: i.src, width: i.width, height: i.height } : undefined;
+const opt = <T,>(v: T | null | undefined) => v ?? undefined;
+/** Fechas "AAAA-MM-DD" de Sanity → Date en UTC (igual que antes con el frontmatter). */
+const date = (s: string) => new Date(`${s}T00:00:00Z`);
+
+const toPost = (p: RawPost): Post => ({
+  id: p._id,
+  lang: 'es',
+  slug: p.slug,
+  data: {
+    title: p.title,
+    description: p.description,
+    date: date(p.date),
+    category: p.category,
+    authors: p.authors,
+    authorPhoto: img(p.authorPhoto),
+    cover: img(p.cover),
+    coverAlt: opt(p.cover?.alt),
+  },
+  body: opt(p.body),
+});
+
+const toEvent = (e: RawEvent): Evento => ({
+  id: e._id,
+  lang: 'es',
+  slug: e.slug,
+  data: {
+    title: e.title,
+    description: e.description,
+    startDate: date(e.startDate),
+    endDate: e.endDate ? date(e.endDate) : undefined,
+    location: opt(e.location),
+    address: opt(e.address),
+    modality: opt(e.modality),
+    registrationUrl: opt(e.registrationUrl),
+    cover: img(e.cover),
+    coverAlt: opt(e.cover?.alt),
+    videos: (e.videos ?? []).map((v) => ({ youtubeId: v.youtubeId, title: v.title, poster: img(v.poster) })),
+    partners: (e.partners ?? []).flatMap((p) => {
+      const logo = img(p.logo);
+      return logo ? [{ group: p.group, name: p.name, logo, url: opt(p.url) }] : [];
+    }),
+  },
+  body: opt(e.body),
+});
+
+// ───────────────────────── Consultas ─────────────────────────
+
 export const POSTS_PER_PAGE = 10;
 
-export function getPage(id: string, lang: Lang = 'es'): Pagina {
-  const page = readFolder('paginas', pageSchema).find((p) => p.id === `${lang}/${id}`);
-  if (!page) throw new Error(`Falta el texto src/content/paginas/${lang}/${id}.mdx`);
-  return page;
+/** Entradas publicadas, de la más reciente a la más antigua (sin el texto). */
+export async function getPosts(lang: Lang = 'es', category?: Category): Promise<Post[]> {
+  void lang; // por ahora solo hay contenido en español
+  const raw = await sanityFetch<typeof POSTS_QUERY, RawPost[]>(POSTS_QUERY);
+  return raw.filter((p) => p.title && p.date && isCategory(p.category) && (!category || p.category === category)).map(toPost);
 }
 
-/** Entradas publicadas (sin borradores), de la más reciente a la más antigua. */
-export function getPosts(lang: Lang = 'es', category?: Category): Post[] {
-  return readFolder('blog', blogSchema)
-    .filter((p) => p.lang === lang && !p.data.draft && (!category || p.data.category === category))
-    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+/** Una entrada con su texto. */
+export async function getPost(slug: string): Promise<Post | undefined> {
+  const raw = await sanityFetch<typeof POST_QUERY, RawPost | null>(POST_QUERY, { slug });
+  return raw && raw.date ? toPost(raw) : undefined;
 }
 
-export function getEvents(lang: Lang = 'es') {
-  const events = readFolder('eventos', eventSchema).filter((e) => e.lang === lang && !e.data.draft);
+export async function getEvents(lang: Lang = 'es') {
+  void lang;
+  const raw = await sanityFetch<typeof EVENTS_QUERY, RawEvent[]>(EVENTS_QUERY);
+  const events = raw.filter((e) => e.title && e.startDate).map(toEvent);
   const now = Date.now();
   const end = (e: Evento) => (e.data.endDate ?? e.data.startDate).valueOf();
   return {
@@ -184,35 +221,44 @@ export function getEvents(lang: Lang = 'es') {
   };
 }
 
-export const postUrl = (p: Post) => `/${p.lang}/blog/${p.slug}/`;
-export const eventUrl = (e: Evento) => `/${e.lang}/eventos/${e.slug}/`;
+/** Un evento con su texto, videos y aliados. */
+export async function getEvent(slug: string): Promise<Evento | undefined> {
+  const raw = await sanityFetch<typeof EVENT_QUERY, RawEvent | null>(EVENT_QUERY, { slug });
+  return raw && raw.startDate ? toEvent(raw) : undefined;
+}
+
+export const postUrl = (p: Pick<Post, 'lang' | 'slug'>) => `/${p.lang}/blog/${p.slug}/`;
+export const eventUrl = (e: Pick<Evento, 'lang' | 'slug'>) => `/${e.lang}/eventos/${e.slug}/`;
 
 /** Cantidad de páginas de un listado paginado (mínimo 1). */
 export const pageCount = (items: unknown[]) => Math.max(1, Math.ceil(items.length / POSTS_PER_PAGE));
 export const pageSlice = <T,>(items: T[], n: number) => items.slice((n - 1) * POSTS_PER_PAGE, n * POSTS_PER_PAGE);
 
-export function getPersonas(): Persona[] {
-  return readYaml('personas.yaml', personSchema);
-}
-
 /** Consejos Directivos con cada persona resuelta, del más reciente al más antiguo. */
-export function getComisiones() {
-  const personas = new Map(getPersonas().map((p) => [p.id, p]));
-  return readYaml('comisiones.yaml', comisionSchema)
-    .sort((a, b) => b.period.localeCompare(a.period))
-    .map((c) => ({
-      ...c,
-      members: c.members.map((m) => {
-        const persona = personas.get(m.persona);
-        if (!persona) throw new Error(`comisiones.yaml (${c.period}): no existe la persona "${m.persona}" en personas.yaml`);
-        return { role: m.role, persona };
-      }),
-    }));
-}
-
-/** Fotos de personas: public/personas/<archivo> */
-export function personPhoto(file?: string): ImageData | undefined {
-  return file ? readImage(`/personas/${file}`, 'personas.yaml') : undefined;
+export async function getComisiones() {
+  const raw = await sanityFetch<typeof CONSEJOS_QUERY, RawConsejo[]>(CONSEJOS_QUERY);
+  return raw.map((c) => ({
+    id: c._id,
+    period: c.period,
+    current: c.current,
+    members: c.members.flatMap((m) =>
+      m.persona
+        ? [
+            {
+              key: m._key,
+              role: m.role,
+              persona: {
+                id: m.persona._id,
+                name: m.persona.name,
+                listName: m.persona.listName,
+                memoriam: m.persona.memoriam,
+                photo: img(m.persona.photo),
+              } satisfies Persona,
+            },
+          ]
+        : [],
+    ),
+  }));
 }
 
 const collator = new Intl.Collator('es', { sensitivity: 'base' });

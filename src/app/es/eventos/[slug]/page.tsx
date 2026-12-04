@@ -1,4 +1,4 @@
-/** Plantilla de cada evento: /es/eventos/<archivo>/ (un .mdx por evento en src/content/eventos/es/) */
+/** Plantilla de cada evento: /es/eventos/<slug>/ (los eventos se cargan en Sanity) */
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
@@ -8,25 +8,22 @@ import Icon from '@/components/Icon';
 import Button from '@/components/Button';
 import JsonLd from '@/components/JsonLd';
 import { formatDate } from '@/lib/format';
-import { eventUrl, getEvents } from '@/lib/content';
-import { Markdown } from '@/lib/mdx';
+import { eventUrl, getEvent, getEvents } from '@/lib/content';
+import RichText from '@/components/RichText';
 import { pageMeta } from '@/lib/seo';
 import { site } from '@/config/site';
 
 type Props = { params: Promise<{ slug: string }> };
 
-const allEvents = () => {
-  const { upcoming, past } = getEvents('es');
-  return [...upcoming, ...past];
-};
 const findEvent = async (params: Props['params']) => {
   const { slug } = await params;
-  return allEvents().find((e) => e.slug === slug) ?? notFound();
+  return (await getEvent(slug)) ?? notFound();
 };
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return allEvents().map((e) => ({ slug: e.slug }));
+// Los eventos nuevos que se publiquen en Sanity se generan en la primera visita.
+export async function generateStaticParams() {
+  const { upcoming, past } = await getEvents('es');
+  return [...upcoming, ...past].map((e) => ({ slug: e.slug }));
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -72,7 +69,7 @@ export default async function Evento({ params }: Props) {
       <div className="container-page grid gap-12 py-16 sm:py-20 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-7">
           <div className="prose-site [&_h2:first-child]:mt-0">
-            <Markdown entry={event} />
+            <RichText value={event.body} />
           </div>
         </div>
         <aside className="lg:col-span-5">

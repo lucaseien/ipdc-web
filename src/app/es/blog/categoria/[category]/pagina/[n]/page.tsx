@@ -10,9 +10,10 @@ const getParams = async (params: Props['params']) => {
   return isCategory(category) ? { category, n: Number(n) } : notFound();
 };
 
-export const dynamicParams = false;
-export const generateStaticParams = () =>
-  (Object.keys(categories) as Category[]).flatMap((category) => extraPages(category).map((n) => ({ category, n })));
+export const generateStaticParams = async () =>
+  (
+    await Promise.all((Object.keys(categories) as Category[]).map(async (category) => (await extraPages(category)).map((n) => ({ category, n }))))
+  ).flat();
 export const generateMetadata = async ({ params }: Props) => {
   const { category, n } = await getParams(params);
   return blogIndexMeta(n, category);

@@ -236,9 +236,4 @@
   .rotador { display: grid; }
   .rotador > * { grid-area: 1 / 1; transition: opacity 0.9s ease, transform 0.9s ease; }
   .rotador > [data-activo='false'] { opacity: 0; transform: translateY(0.4em); pointer-events: none; }
-
-  /* Indicador "Scroll" del hero */
-  .scroll-linea { @apply relative block h-12 w-px overflow-hidden bg-white/25; }
-  .scroll-linea::after { content: ''; @apply absolute inset-x-0 top-0 h-1/2 bg-celeste-300; animation: scroll-linea 2s ease-in-out infinite; }
-  @keyframes scroll-linea { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
 }

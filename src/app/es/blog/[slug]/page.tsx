@@ -1,4 +1,4 @@
-/** Plantilla de cada entrada: /es/blog/<archivo>/ (un .md por entrada en src/content/blog/es/) */
+/** Plantilla de cada entrada: /es/blog/<slug>/ (las entradas se cargan en Sanity) */
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -6,8 +6,9 @@ import Callout from '@/components/Callout';
 import Icon from '@/components/Icon';
 import JsonLd from '@/components/JsonLd';
 import { formatDate } from '@/lib/format';
-import { categories, getPage, getPosts, postUrl } from '@/lib/content';
+import { categories, getPage, getPost, getPosts, postUrl } from '@/lib/content';
 import { Markdown } from '@/lib/mdx';
+import RichText, { readingMinutes } from '@/components/RichText';
 import { pageMeta } from '@/lib/seo';
 import { site } from '@/config/site';
 
@@ -15,15 +16,15 @@ type Props = { params: Promise<{ slug: string }> };
 
 const findPost = async (params: Props['params']) => {
   const { slug } = await params;
-  const posts = getPosts('es');
+  const [post, posts] = await Promise.all([getPost(slug), getPosts('es')]);
+  if (!post) notFound();
   const i = posts.findIndex((p) => p.slug === slug);
-  if (i < 0) notFound();
-  return { post: posts[i], newer: posts[i - 1], older: posts[i + 1] };
+  return { post, newer: i > 0 ? posts[i - 1] : undefined, older: i >= 0 ? posts[i + 1] : undefined };
 };
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return getPosts('es').map((p) => ({ slug: p.slug }));
+// Las entradas nuevas que se publiquen en Sanity se generan en la primera visita.
+export async function generateStaticParams() {
+  return (await getPosts('es')).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Entrada({ params }: Props) {
   const { post, newer, older } = await findPost(params);
   const d = post.data;
-  const minutes = Math.max(1, Math.round(post.body.split(/\s+/).length / 220));
+  const minutes = readingMinutes(post.body);
   const isoDate = d.date.toISOString().slice(0, 10);
 
   return (
@@ -95,7 +96,7 @@ export default async function Entrada({ params }: Props) {
 
         <div className="container-page py-12 sm:py-16">
           <div className="prose-site mx-auto [&_.footnotes]:mt-14 [&_.footnotes]:border-t [&_.footnotes]:border-linea [&_.footnotes]:pt-6 [&_.footnotes]:text-small">
-            <Markdown entry={post} />
+            <RichText value={post.body} />
           </div>
           <div className="mx-auto mt-14 max-w-(--container-prose)">
             <Callout>

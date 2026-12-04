@@ -1,4 +1,5 @@
 /** Listado paginado del blog (general o por categoría). Lo usan las 4 páginas de listado del blog. */
+import { notFound } from 'next/navigation';
 import PageHeader from './PageHeader';
 import PostCard from './PostCard';
 import Pagination from './Pagination';
@@ -22,14 +23,16 @@ export function blogIndexMeta(current: number, category?: Category) {
 }
 
 /** Números de página a partir de la 2 (la 1 es la URL base). */
-export function extraPages(category?: Category) {
-  const total = pageCount(getPosts('es', category));
+export async function extraPages(category?: Category) {
+  const total = pageCount(await getPosts('es', category));
   return Array.from({ length: total - 1 }, (_, i) => String(i + 2));
 }
 
-export default function BlogIndex({ current, category }: { current: number; category?: Category }) {
-  const all = getPosts('es', category);
+export default async function BlogIndex({ current, category }: { current: number; category?: Category }) {
+  const all = await getPosts('es', category);
   const total = pageCount(all);
+  // Las páginas 2+ se generan bajo demanda: una página fuera de rango da 404.
+  if (!Number.isInteger(current) || current < 1 || current > total) notFound();
   const posts = pageSlice(all, current);
   const intro = getPage('blog');
   const base = baseUrl(category);

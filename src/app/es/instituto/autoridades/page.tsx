@@ -1,8 +1,8 @@
-/** Consejo Directivo: /es/instituto/autoridades/ (personas en personas.yaml, cargos en comisiones.yaml) */
+/** Consejo Directivo: /es/instituto/autoridades/ (personas y Consejos Directivos se cargan en Sanity) */
 import PageHeader from '@/components/PageHeader';
 import SectionHeading from '@/components/SectionHeading';
 import PersonCard from '@/components/PersonCard';
-import { getComisiones, getPage, personPhoto } from '@/lib/content';
+import { getComisiones, getPage } from '@/lib/content';
 import { Markdown } from '@/lib/mdx';
 import { pageMeta } from '@/lib/seo';
 import foto from '@/assets/fotos/costanera.jpg';
@@ -12,9 +12,9 @@ export function generateMetadata() {
   return pageMeta({ title: data.title, description: data.description, path: '/es/instituto/autoridades/' });
 }
 
-export default function Autoridades() {
+export default async function Autoridades() {
   const page = getPage('autoridades');
-  const comisiones = getComisiones();
+  const comisiones = await getComisiones();
   const current = comisiones.find((c) => c.current) ?? comisiones[0];
   const previous = comisiones.filter((c) => c !== current);
 
@@ -33,16 +33,18 @@ export default function Autoridades() {
           <Markdown entry={page} />
         </div>
 
+        {current && (
         <section aria-labelledby="comision-actual">
           <SectionHeading id="comision-actual" title={`Consejo Directivo ${current.period}`} />
           <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {current.members.map((m) => (
-              <li key={m.persona.id}>
-                <PersonCard name={m.persona.name} role={m.role} photo={personPhoto(m.persona.photo)} memoriam={m.persona.memoriam} />
+              <li key={m.key}>
+                <PersonCard name={m.persona.name} role={m.role} photo={m.persona.photo} memoriam={m.persona.memoriam} />
               </li>
             ))}
           </ul>
         </section>
+        )}
 
         {previous.length > 0 && (
           <section aria-labelledby="comisiones-anteriores" className="mt-24">
@@ -53,7 +55,7 @@ export default function Autoridades() {
                   <h3 className="font-display text-h3 font-semibold">Consejo Directivo {c.period}</h3>
                   <dl className="mt-4 divide-y divide-linea border-y border-linea">
                     {c.members.map((m) => (
-                      <div key={m.persona.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-3">
+                      <div key={m.key} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-3">
                         <dt className="font-semibold text-tinta">
                           {m.persona.name}
                           {m.persona.memoriam && <span className="font-normal text-tinta-3"> (+)</span>}
