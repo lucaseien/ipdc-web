@@ -86,11 +86,11 @@ function Sello({ className }: { className?: string }) {
   );
 }
 
-export default function Inicio() {
+export default async function Inicio() {
   const page = getPage('inicio');
   const requisitos = getPage('requisitos-miembro');
-  const posts = getPosts('es').slice(0, 3);
-  const { upcoming, past } = getEvents('es');
+  const [allPosts, { upcoming, past }] = await Promise.all([getPosts('es'), getEvents('es')]);
+  const posts = allPosts.slice(0, 3);
   const featuredEvents = upcoming.length ? upcoming.slice(0, 2) : past.slice(0, 1);
 
   return (
@@ -129,10 +129,6 @@ export default function Inicio() {
             </div>
           </div>
 
-          <a href="#presentacion" className="mx-auto mt-12 flex flex-col items-center gap-3 text-label font-semibold tracking-[0.22em] text-azul-200 uppercase no-underline hover:text-white">
-            Scroll
-            <span className="scroll-linea" aria-hidden="true" />
-          </a>
         </div>
       </section>
 

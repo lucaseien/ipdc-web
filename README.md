@@ -2,7 +2,7 @@
 
 Sitio web del **Instituto de Derecho de Seguros del Paraguay (IDSP)**: [idsp.com.py](https://idsp.com.py).
 
-Hecho con [Next.js](https://nextjs.org) (App Router), React y [Tailwind CSS](https://tailwindcss.com). Todo el contenido vive en archivos Markdown/MDX y YAML dentro del repositorio; no hay base de datos. Se publica en [Netlify](https://www.netlify.com).
+Hecho con [Next.js](https://nextjs.org) (App Router), React y [Tailwind CSS](https://tailwindcss.com). El **blog, los eventos, las personas y los Consejos Directivos** se cargan en [Sanity](https://www.sanity.io) (panel de edición en `studio/`); los textos institucionales siguen en archivos MDX dentro del repositorio. Se publica en [Netlify](https://www.netlify.com).
 
 ---
 
@@ -40,6 +40,7 @@ src/
 ├─ config/site.ts       Email, redes, Mailchimp, enlaces de interés
 ├─ i18n/                Menú (nav.ts) y textos chicos de interfaz (ui.ts)
 ├─ lib/                 Lectura de contenido, fechas, SEO, redirecciones
+├─ sanity/              Cliente de Sanity, consultas GROQ y Live Content API
 ├─ assets/              Logo y fotos de cabecera
 └─ styles/global.css    Colores, tipografía y estilos base
 ```
@@ -70,8 +71,8 @@ Cada sección empieza con un comentario `{/* ─── … ─── */}`. Busca
 | `Presentación` | "¿Quiénes somos?" y botón "Conocer más" | Cuerpo de `inicio.mdx` |
 | `Accesos` | Las 3 tarjetas: Capacitación, Charlas, Dictámenes | Lista `highlights`, arriba en el mismo archivo |
 | `Ser miembro` | Requisitos y botón "Quiero ser miembro" | `requisitos-miembro.mdx` |
-| `Blog (solo si hay entradas)` | Últimas 3 entradas | Entradas de `src/content/blog/es/` |
-| `Eventos (solo si hay)` | Próximos eventos, o el último realizado | Eventos de `src/content/eventos/es/` |
+| `Blog (solo si hay entradas)` | Últimas 3 entradas | Entradas del blog en Sanity |
+| `Eventos (solo si hay)` | Próximos eventos, o el último realizado | Eventos en Sanity |
 | `Enlaces de interés` | Banco Central, Corte Suprema, AIDA | `usefulLinks` en `src/config/site.ts` |
 
 ### Resto de las páginas
@@ -80,12 +81,12 @@ Cada sección empieza con un comentario `{/* ─── … ─── */}`. Busca
 |---|---|---|
 | `/es/instituto/` (Quiénes somos) | `src/app/es/instituto/page.tsx` | `quienes-somos.mdx` |
 | `/es/instituto/que-hacemos/` | `src/app/es/instituto/que-hacemos/page.tsx` | `que-hacemos.mdx` |
-| `/es/instituto/autoridades/` (Consejo Directivo) | `src/app/es/instituto/autoridades/page.tsx` | `autoridades.mdx`. Personas y cargos: `src/content/personas.yaml` y `src/content/comisiones.yaml` |
+| `/es/instituto/autoridades/` (Consejo Directivo) | `src/app/es/instituto/autoridades/page.tsx` | `autoridades.mdx`. Personas y cargos: Sanity (*Personas* y *Consejos Directivos*) |
 | `/es/instituto/miembros/` | `src/app/es/instituto/miembros/page.tsx` | `miembros.mdx` y `requisitos-miembro.mdx` |
 | `/es/eventos/` | `src/app/es/eventos/page.tsx` | `eventos.mdx` |
-| `/es/eventos/<evento>/` | `src/app/es/eventos/[slug]/page.tsx` (la misma plantilla para todos) | Un `.mdx` por evento en `src/content/eventos/es/` |
+| `/es/eventos/<evento>/` | `src/app/es/eventos/[slug]/page.tsx` (la misma plantilla para todos) | Sanity (*Eventos*) |
 | `/es/blog/` y categorías | Plantilla compartida: `src/components/BlogIndex.tsx` | `blog.mdx`, `blog-descargo.mdx`, `blog-colaborar.mdx` |
-| `/es/blog/<entrada>/` | `src/app/es/blog/[slug]/page.tsx` (la misma plantilla para todas) | Un `.md` por entrada en `src/content/blog/es/` |
+| `/es/blog/<entrada>/` | `src/app/es/blog/[slug]/page.tsx` (la misma plantilla para todas) | Sanity (*Blog*) |
 | `/es/contacto/` | `src/app/es/contacto/page.tsx` | `contacto.mdx`. Email y redes: `src/config/site.ts` |
 | `/es/guia-de-estilo/` (interna) | `src/app/es/guia-de-estilo/page.tsx` | En el mismo archivo |
 | Página 404 | `src/app/not-found.tsx` | En el mismo archivo |
@@ -116,6 +117,7 @@ Abrí <http://localhost:3000/es/>. La raíz `/` redirige a `/es/`.
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo con recarga en vivo. Los cambios en `src/content/` se ven al recargar la página. |
+| `cd studio && npm install && npm run dev` | Studio de Sanity en local (<http://localhost:3333>). |
 | `npm run build` | Genera el sitio de producción. Falla si algún archivo de contenido tiene un error. **Correlo antes de cada commit.** |
 | `npm run start` | Sirve el build de producción en local (correr `npm run build` antes). |
 | `npm run check` | Verifica tipos de TypeScript. |
@@ -132,88 +134,19 @@ El encabezado de cada archivo (entre las líneas `---`) usa YAML:
 - Si un texto contiene `:` o empieza con comillas, encerralo entre comillas dobles: `title: "Congreso: día 1"`.
 - Las fechas van como `AAAA-MM-DD`.
 
-### Publicar una entrada de blog
+### Blog, eventos, personas y Consejos Directivos (Sanity)
 
-Creá un archivo en `src/content/blog/es/`. **El nombre del archivo es la URL**: `mi-articulo.md` se publica en `/es/blog/mi-articulo/`. Minúsculas, sin acentos ni espacios, con guiones.
+Se editan en el **Studio de Sanity**: <https://idsp.sanity.studio> (una vez desplegado) o en local con `cd studio && npm run dev` → <http://localhost:3333>. Proyecto `a3q22a2b`, dataset `production`.
 
-```markdown
----
-title: "Título del artículo"
-description: "Resumen de una o dos oraciones (hasta 160 caracteres). Aparece en Google, en redes y en el listado."
-date: 2026-10-01
-category: opinion              # opinion  |  noticias-y-eventos
-authors: ["Nombre Apellido"]   # uno o varios; [] si no tiene firma
-authorPhoto: /imagenes/autores/nombre-apellido.jpg   # opcional
-draft: false                   # true = no se publica todavía
----
+- **Publicar** en el Studio actualiza el sitio en unos segundos, sin deploy (Live Content API: `<SanityLive />` en `src/app/layout.tsx`). Los borradores no se ven en el sitio.
+- **Entradas del blog:** título, URL (se genera desde el título), resumen, fecha, categoría, autores, foto del autor, imagen destacada y texto. En el texto se pueden insertar imágenes, videos de YouTube y recuadros destacados.
+- **URL en el sitio anterior** (opcional, en cada entrada): genera la redirección 301. Las redirecciones se leen al compilar, así que hace falta un nuevo deploy para que una nueva se active.
+- **Eventos:** el sitio separa solo los **próximos** de los **anteriores** según la fecha. La portada muestra los próximos; si no hay, el último realizado. En la pestaña *Videos y aliados* van los videos y los logos agrupados.
+- **Personas:** cada persona se carga una sola vez. Sin foto, la tarjeta muestra las iniciales (foto recomendada: vertical 4:5 o cuadrada, de al menos 600 px de ancho).
+- **Consejo Directivo:** para uno nuevo, creá un documento con *Consejo vigente* activado y desactivalo en el anterior, que pasa solo a *"Consejos anteriores"*.
+- **Categorías del blog:** están en `src/lib/content.ts` (`categories`) y en `studio/schemaTypes/post.ts`. Si agregás una, cambiá los dos.
 
-Primer párrafo del artículo.
-
-## Un subtítulo
-
-Texto con **negrita**, _cursiva_ y [un enlace](https://ejemplo.com).
-
-![Descripción de la imagen](/imagenes/blog/mi-imagen.jpg)
-
-Texto con una nota al pie.[^1]
-
-[^1]: Texto de la nota al pie.
-```
-
-- **Categorías:** están en `src/lib/content.ts` (`categories` y el `z.enum` de `category`). Si agregás una, cambiá los dos.
-- **Descargo de responsabilidad:** se agrega solo al pie de cada entrada.
-
-### Agregar un evento
-
-Creá `src/content/eventos/es/nombre-del-evento.mdx`. Se publica en `/es/eventos/nombre-del-evento/`.
-
-```markdown
----
-title: "Diplomado en Derecho de Seguros"
-description: "Resumen breve para buscadores y redes (hasta 200 caracteres)."
-startDate: 2027-03-01
-endDate: 2027-03-02                 # opcional
-location: Asunción                  # opcional
-address: "Dirección exacta"         # opcional
-modality: Presencial                # opcional
-registrationUrl: https://forms.gle/…   # opcional; el botón se oculta cuando el evento terminó
-cover: /imagenes/eventos/placa.jpg  # opcional
-coverAlt: "Descripción de la imagen"
-videos:                             # opcional
-  - youtubeId: eUGaK0uTATo          # lo que va después de watch?v= en la URL de YouTube
-    title: Resumen del evento
-partners:                           # opcional; se agrupan por "group"
-  - { group: "Organizadores", name: "IDSP", logo: /imagenes/eventos/logo-idsp.png, url: "https://idsp.com.py/" }
----
-
-Descripción del evento en Markdown.
-```
-
-El sitio separa solo los **próximos eventos** de los **anteriores** según la fecha. La portada muestra los próximos; si no hay, muestra el último realizado.
-
-### Consejo Directivo y personas
-
-**Personas:** `src/content/personas.yaml`. Cada persona se carga una sola vez.
-
-```yaml
-- id: nombre-apellido            # único; se usa en comisiones.yaml
-  name: Abg. Nombre Apellido     # como se muestra en la tarjeta
-  listName: Apellido, Nombre     # define el orden alfabético
-  photo: nombre-apellido.jpg     # opcional: archivo en public/personas/
-  memoriam: false                # true para miembros fallecidos
-```
-
-Sin foto, la tarjeta muestra las iniciales. Foto recomendada: vertical 4:5 o cuadrada, de al menos 600 px de ancho.
-
-**Consejo Directivo:** `src/content/comisiones.yaml`. Para un nuevo consejo, agregá un bloque arriba con `current: true` y sacáselo al anterior, que pasa solo a *"Consejos anteriores"*.
-
-```yaml
-- id: "2026-2028"
-  period: "2026-2028"
-  current: true
-  members:
-    - { persona: nombre-apellido, role: Presidente }
-```
+Los esquemas (campos de cada tipo) están en `studio/schemaTypes/`. Después de cambiarlos: `cd studio && npx sanity schema deploy` y `npm run deploy` para publicar el Studio.
 
 ### Textos institucionales
 
@@ -226,8 +159,7 @@ En `src/content/paginas/es/`, un archivo por texto. `title`, `description` (para
 | Qué | Dónde | Cómo se usa |
 |---|---|---|
 | Fotos de cabecera y logo | `src/assets/fotos/`, `src/assets/brand/` | Con `import` en la página (ver `src/app/es/page.tsx`) |
-| Imágenes del blog y eventos | `public/imagenes/…` | Ruta desde `public`: `/imagenes/blog/foto.jpg` |
-| Fotos de personas | `public/personas/` | Solo el nombre del archivo en `personas.yaml` |
+| Imágenes del blog, eventos y fotos de personas | Sanity | Se suben desde el Studio (se sirven desde `cdn.sanity.io`) |
 | Favicons e imagen para redes | `public/` | Ya configurados |
 
 Next convierte las imágenes a AVIF/WebP y genera los tamaños necesarios. Toda imagen con información necesita texto alternativo; las decorativas llevan `alt=""`. **No uses HEIC** (fotos de iPhone). Tamaño máximo recomendado: 2560 px de ancho.
@@ -270,4 +202,4 @@ Por ahora solo existe español (`/es/…`). Para agregar inglés: completar `ui.
 Están en `src/lib/redirects.ts` y se aplican con un 301:
 - `/` → `/es/`;
 - reglas fijas del sitio anterior (`STATIC_RULES`), p. ej. `/consejo-directivo/` → `/es/instituto/autoridades/`;
-- una regla por cada entrada del blog con `legacyUrl` en su encabezado.
+- una regla por cada entrada del blog con *URL en el sitio anterior* en Sanity (se leen al compilar).

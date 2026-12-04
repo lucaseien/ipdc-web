@@ -6,8 +6,8 @@ export const dynamic = 'force-static';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function GET() {
-  const items = getPosts('es')
+export async function GET() {
+  const items = (await getPosts('es'))
     .map((p) => {
       const link = new URL(postUrl(p), site.url).href;
       const author = p.data.authors.join(', ');

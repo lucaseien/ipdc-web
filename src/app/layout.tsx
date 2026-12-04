@@ -7,6 +7,7 @@ import '@/styles/global.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { site } from '@/config/site';
+import { SanityLive } from '@/sanity/live';
 import { t } from '@/i18n/ui';
 
 export const metadata: Metadata = {
@@ -39,6 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <Footer />
+        {/* Actualiza las páginas cuando se publica contenido en Sanity */}
+        <SanityLive />
       </body>
     </html>
   );

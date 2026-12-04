@@ -4,9 +4,10 @@ import { categories, eventUrl, getEvents, getPosts, postUrl } from '@/lib/conten
 import { extraPages } from '@/components/BlogIndex';
 import { site } from '@/config/site';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const { upcoming, past } = getEvents('es');
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [{ upcoming, past }, posts, pages] = await Promise.all([getEvents('es'), getPosts('es'), extraPages()]);
   const cats = Object.keys(categories) as (keyof typeof categories)[];
+  const catPages = await Promise.all(cats.map(async (c) => [c, await extraPages(c)] as const));
   const paths = [
     '/es/',
     '/es/instituto/',
@@ -16,9 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/es/eventos/',
     '/es/contacto/',
     '/es/blog/',
-    ...extraPages().map((n) => `/es/blog/pagina/${n}/`),
-    ...cats.flatMap((c) => [`/es/blog/categoria/${c}/`, ...extraPages(c).map((n) => `/es/blog/categoria/${c}/pagina/${n}/`)]),
-    ...getPosts('es').map(postUrl),
+    ...pages.map((n) => `/es/blog/pagina/${n}/`),
+    ...catPages.flatMap(([c, ns]) => [`/es/blog/categoria/${c}/`, ...ns.map((n) => `/es/blog/categoria/${c}/pagina/${n}/`)]),
+    ...posts.map(postUrl),
     ...[...upcoming, ...past].map(eventUrl),
   ];
   return paths.map((p) => ({ url: new URL(p, site.url).href }));

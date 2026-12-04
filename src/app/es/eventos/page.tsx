@@ -12,10 +12,10 @@ export function generateMetadata() {
   return pageMeta({ title: data.title, description: data.description, path: '/es/eventos/' });
 }
 
-export default function Eventos() {
+export default async function Eventos() {
   const page = getPage('eventos');
-  const { upcoming, past } = getEvents('es');
-  const news = getPosts('es', 'noticias-y-eventos').slice(0, 3);
+  const [{ upcoming, past }, allNews] = await Promise.all([getEvents('es'), getPosts('es', 'noticias-y-eventos')]);
+  const news = allNews.slice(0, 3);
 
   return (
     <>
