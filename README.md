@@ -2,7 +2,7 @@
 
 Sitio web del **Instituto de Derecho de Seguros del Paraguay (IDSP)**: [idsp.com.py](https://idsp.com.py).
 
-Hecho con [Next.js](https://nextjs.org) (App Router), React y [Tailwind CSS](https://tailwindcss.com). El **blog, los eventos, las personas y los Consejos Directivos** se cargan en [Sanity](https://www.sanity.io) (panel de edición en `studio/`); los textos institucionales siguen en archivos MDX dentro del repositorio. Se publica en [Netlify](https://www.netlify.com).
+Hecho con [Next.js](https://nextjs.org) (App Router), React y [Tailwind CSS](https://tailwindcss.com). El **blog, los artículos, los eventos, las personas y los Consejos Directivos** se cargan en [Sanity](https://www.sanity.io) (panel de edición en `studio/`); los textos institucionales siguen en archivos MDX dentro del repositorio. Se publica en [Netlify](https://www.netlify.com).
 
 ---
 
@@ -86,7 +86,9 @@ Cada sección empieza con un comentario `{/* ─── … ─── */}`. Busca
 | `/es/eventos/` | `src/app/es/eventos/page.tsx` | `eventos.mdx` |
 | `/es/eventos/<evento>/` | `src/app/es/eventos/[slug]/page.tsx` (la misma plantilla para todos) | Sanity (*Eventos*) |
 | `/es/blog/` y categorías | Plantilla compartida: `src/components/BlogIndex.tsx` | `blog.mdx`, `blog-descargo.mdx`, `blog-colaborar.mdx` |
-| `/es/blog/<entrada>/` | `src/app/es/blog/[slug]/page.tsx` (la misma plantilla para todas) | Sanity (*Blog*) |
+| `/es/blog/<entrada>/` | `src/components/ArticlePage.tsx` (compartida con los artículos; la ruta es `src/app/es/blog/[slug]/page.tsx`) | Sanity (*Blog*) |
+| `/es/articulos/` | `src/components/ArticulosIndex.tsx` | `articulos.mdx`, `articulos-descargo.mdx` |
+| `/es/articulos/<artículo>/` | `src/components/ArticlePage.tsx` (la ruta es `src/app/es/articulos/[slug]/page.tsx`) | Sanity (*Artículos*) |
 | `/es/contacto/` | `src/app/es/contacto/page.tsx` | `contacto.mdx`. Email y redes: `src/config/site.ts` |
 | `/es/guia-de-estilo/` (interna) | `src/app/es/guia-de-estilo/page.tsx` | En el mismo archivo |
 | Página 404 | `src/app/not-found.tsx` | En el mismo archivo |
@@ -134,13 +136,14 @@ El encabezado de cada archivo (entre las líneas `---`) usa YAML:
 - Si un texto contiene `:` o empieza con comillas, encerralo entre comillas dobles: `title: "Congreso: día 1"`.
 - Las fechas van como `AAAA-MM-DD`.
 
-### Blog, eventos, personas y Consejos Directivos (Sanity)
+### Blog, artículos, eventos, personas y Consejos Directivos (Sanity)
 
 Se editan en el **Studio de Sanity**: <https://idsp.sanity.studio> (una vez desplegado) o en local con `cd studio && npm run dev` → <http://localhost:3333>. Proyecto `a3q22a2b`, dataset `production`.
 
 - **Publicar** en el Studio actualiza el sitio en unos segundos, sin deploy (Live Content API: `<SanityLive />` en `src/app/layout.tsx`). Los borradores no se ven en el sitio.
 - **Entradas del blog:** título, URL (se genera desde el título), resumen, fecha, categoría, autores, foto del autor, imagen destacada y texto. En el texto se pueden insertar imágenes, videos de YouTube y recuadros destacados.
 - **URL en el sitio anterior** (opcional, en cada entrada): genera la redirección 301. Las redirecciones se leen al compilar, así que hace falta un nuevo deploy para que una nueva se active.
+- **Artículos:** los mismos campos que una entrada del blog, sin categoría ni URL anterior.
 - **Eventos:** el sitio separa solo los **próximos** de los **anteriores** según la fecha. La portada muestra los próximos; si no hay, el último realizado. En la pestaña *Videos y aliados* van los videos y los logos agrupados.
 - **Personas:** cada persona se carga una sola vez. Sin foto, la tarjeta muestra las iniciales (foto recomendada: vertical 4:5 o cuadrada, de al menos 600 px de ancho).
 - **Consejo Directivo:** para uno nuevo, creá un documento con *Consejo vigente* activado y desactivalo en el anterior, que pasa solo a *"Consejos anteriores"*.
