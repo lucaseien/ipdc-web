@@ -3,17 +3,19 @@ import { defineQuery } from 'next-sanity';
 /** Imagen con lo que necesita <Image> de Next. */
 const IMAGE = `{ "src": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height, alt }`;
 
-const POST_FIELDS = `
+/** Campos comunes a las entradas del blog y los artículos. */
+const ARTICLE_FIELDS = `
   _id,
   "slug": slug.current,
   title,
   description,
   date,
-  category,
   "authors": coalesce(authors, []),
   "authorPhoto": authorPhoto${IMAGE},
   "cover": cover${IMAGE}
 `;
+
+const POST_FIELDS = `${ARTICLE_FIELDS}, category`;
 
 export const POSTS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current)] | order(date desc, _createdAt desc) {${POST_FIELDS}}
@@ -21,6 +23,16 @@ export const POSTS_QUERY = defineQuery(`
 
 export const POST_QUERY = defineQuery(`
   *[_type == "post" && slug.current == $slug][0] {${POST_FIELDS},
+    body[]{ ..., _type == "imagen" => { ..., "image": @${IMAGE} } }
+  }
+`);
+
+export const ARTICULOS_QUERY = defineQuery(`
+  *[_type == "articulo" && defined(slug.current)] | order(date desc, _createdAt desc) {${ARTICLE_FIELDS}}
+`);
+
+export const ARTICULO_QUERY = defineQuery(`
+  *[_type == "articulo" && slug.current == $slug][0] {${ARTICLE_FIELDS},
     body[]{ ..., _type == "imagen" => { ..., "image": @${IMAGE} } }
   }
 `);

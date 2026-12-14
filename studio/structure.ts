@@ -5,6 +5,7 @@ export const structure: StructureResolver = (S) =>
     .title('Contenido')
     .items([
       S.documentTypeListItem('post').title('Blog'),
+      S.documentTypeListItem('articulo').title('Artículos'),
       S.documentTypeListItem('evento').title('Eventos'),
       S.divider(),
       S.documentTypeListItem('persona').title('Personas'),

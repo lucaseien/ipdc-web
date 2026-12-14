@@ -1,6 +1,6 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 
-/** Texto enriquecido de entradas y eventos. */
+/** Texto enriquecido de entradas, artículos y eventos. */
 export const blockContent = defineType({
   name: 'blockContent',
   title: 'Texto',

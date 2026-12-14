@@ -1,7 +1,7 @@
 /**
  * Contenido del sitio.
  * - Textos institucionales: archivos .mdx de src/content/paginas/ (se editan en el repo).
- * - Blog, eventos, personas y Consejos Directivos: Sanity (se editan en el Studio, ver studio/).
+ * - Blog, artículos, eventos, personas y Consejos Directivos: Sanity (se editan en el Studio, ver studio/).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { z } from 'zod';
 import type { PortableTextBlock } from 'next-sanity';
 import type { Lang } from '@/i18n/ui';
 import { sanityFetch } from '@/sanity/live';
-import { CONSEJOS_QUERY, EVENT_QUERY, EVENTS_QUERY, POST_QUERY, POSTS_QUERY } from '@/sanity/queries';
+import { ARTICULO_QUERY, ARTICULOS_QUERY, CONSEJOS_QUERY, EVENT_QUERY, EVENTS_QUERY, POST_QUERY, POSTS_QUERY } from '@/sanity/queries';
 
 const CONTENT = join(process.cwd(), 'src/content');
 
@@ -71,15 +71,20 @@ interface Entry<T, B = undefined> {
   body: B;
 }
 
-interface PostData {
+/** Datos comunes a las entradas del blog y los artículos. */
+interface ArticuloData {
   title: string;
   description: string;
   date: Date;
-  category: Category;
   authors: string[];
   authorPhoto?: ImageData;
   cover?: ImageData;
   coverAlt?: string;
+}
+export type Articulo = Entry<ArticuloData, PortableTextBlock[] | undefined>;
+
+interface PostData extends ArticuloData {
+  category: Category;
 }
 export type Post = Entry<PostData, PortableTextBlock[] | undefined>;
 
@@ -108,17 +113,19 @@ export interface Persona {
 }
 
 // Formas crudas que devuelve GROQ (null en lugar de undefined).
-interface RawPost {
+interface RawArticulo {
   _id: string;
   slug: string;
   title: string;
   description: string;
   date: string;
-  category: Category;
   authors: string[];
   authorPhoto: SanityImage | null;
   cover: SanityImage | null;
   body?: PortableTextBlock[] | null;
+}
+interface RawPost extends RawArticulo {
+  category: Category;
 }
 interface RawEvent {
   _id: string;
@@ -151,7 +158,7 @@ const opt = <T,>(v: T | null | undefined) => v ?? undefined;
 /** Fechas "AAAA-MM-DD" de Sanity → Date en UTC (igual que antes con el frontmatter). */
 const date = (s: string) => new Date(`${s}T00:00:00Z`);
 
-const toPost = (p: RawPost): Post => ({
+const toArticulo = (p: RawArticulo): Articulo => ({
   id: p._id,
   lang: 'es',
   slug: p.slug,
@@ -159,7 +166,6 @@ const toPost = (p: RawPost): Post => ({
     title: p.title,
     description: p.description,
     date: date(p.date),
-    category: p.category,
     authors: p.authors,
     authorPhoto: img(p.authorPhoto),
     cover: img(p.cover),
@@ -167,6 +173,11 @@ const toPost = (p: RawPost): Post => ({
   },
   body: opt(p.body),
 });
+
+const toPost = (p: RawPost): Post => {
+  const a = toArticulo(p);
+  return { ...a, data: { ...a.data, category: p.category } };
+};
 
 const toEvent = (e: RawEvent): Evento => ({
   id: e._id,
@@ -209,6 +220,19 @@ export async function getPost(slug: string): Promise<Post | undefined> {
   return raw && raw.date ? toPost(raw) : undefined;
 }
 
+/** Artículos publicados, del más reciente al más antiguo (sin el texto). */
+export async function getArticulos(lang: Lang = 'es'): Promise<Articulo[]> {
+  void lang;
+  const raw = await sanityFetch<typeof ARTICULOS_QUERY, RawArticulo[]>(ARTICULOS_QUERY);
+  return raw.filter((a) => a.title && a.date).map(toArticulo);
+}
+
+/** Un artículo con su texto. */
+export async function getArticulo(slug: string): Promise<Articulo | undefined> {
+  const raw = await sanityFetch<typeof ARTICULO_QUERY, RawArticulo | null>(ARTICULO_QUERY, { slug });
+  return raw && raw.date ? toArticulo(raw) : undefined;
+}
+
 export async function getEvents(lang: Lang = 'es') {
   void lang;
   const raw = await sanityFetch<typeof EVENTS_QUERY, RawEvent[]>(EVENTS_QUERY);
@@ -228,6 +252,7 @@ export async function getEvent(slug: string): Promise<Evento | undefined> {
 }
 
 export const postUrl = (p: Pick<Post, 'lang' | 'slug'>) => `/${p.lang}/blog/${p.slug}/`;
+export const articuloUrl = (a: Pick<Articulo, 'lang' | 'slug'>) => `/${a.lang}/articulos/${a.slug}/`;
 export const eventUrl = (e: Pick<Evento, 'lang' | 'slug'>) => `/${e.lang}/eventos/${e.slug}/`;
 
 /** Cantidad de páginas de un listado paginado (mínimo 1). */

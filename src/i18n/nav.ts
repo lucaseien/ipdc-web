@@ -21,6 +21,7 @@ export const mainNav: Record<Lang, NavItem[]> = {
     },
     { label: 'Eventos', href: '/es/eventos/' },
     { label: 'Blog', href: '/es/blog/' },
+    { label: 'Artículos', href: '/es/articulos/' },
     { label: 'Contacto', href: '/es/contacto/' },
   ],
   en: [],
