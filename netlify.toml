@@ -5,6 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Dominio para las URLs absolutas (imagen al compartir en redes, URL canónica, sitemap).
+  # CAMBIAR a "https://idsp.com.py" cuando ese dominio apunte a este sitio.
+  SITE_URL = "https://ipdc-staging.netlify.app"
 
 # Adaptador oficial de Next.js para Netlify. Se declara explícitamente para no depender de la
 # detección automática: sin él, Netlify publica la carpeta .next como archivos sueltos y todo da 404.
