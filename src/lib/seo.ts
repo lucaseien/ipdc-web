@@ -29,7 +29,7 @@ export function pageMeta({ title, description, path, image = '/og-default.jpg', 
       title: fullTitle,
       description,
       url: path,
-      images: [image],
+      images: [{ url: image, ...(image === '/og-default.jpg' && { width: 1200, height: 630, alt: site.name }) }],
     },
     twitter: { card: 'summary_large_image' },
   };

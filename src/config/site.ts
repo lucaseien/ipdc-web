@@ -2,7 +2,8 @@
 export const site = {
   name: 'Instituto de Derecho de Seguros del Paraguay',
   shortName: 'IDSP',
-  url: 'https://idsp.com.py',
+  /** Dominio del deploy actual (se calcula en next.config.ts). */
+  url: process.env.SITE_URL || 'https://idsp.com.py',
   foundingDate: '2005',
   /** PENDIENTE: email de contacto del IDSP. Mientras esté vacío, no se muestra. */
   email: '',

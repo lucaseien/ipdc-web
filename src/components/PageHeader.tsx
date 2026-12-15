@@ -1,4 +1,3 @@
-/** Cabecera de las páginas internas: migas de pan, título y bajada; con foto de fondo si se pasa `image`. */
 import Image, { type StaticImageData } from 'next/image';
 import Breadcrumbs, { type Crumb } from './Breadcrumbs';
 
